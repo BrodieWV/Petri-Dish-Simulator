@@ -122,6 +122,49 @@ namespace PetriDish.Tests.Editor
         }
 
         [Test]
+        public void OverlayRespectsCanvasGroupBeforeFirstInputTick()
+        {
+            PetriDishDisplayPresenter presenter = CreatePresenter(out _, out _, out RawImage output);
+            GameObject overlay = new GameObject("Overlay", typeof(RectTransform), typeof(CanvasGroup), typeof(Image));
+            overlay.transform.SetParent(output.transform.parent, false);
+            CanvasGroup group = overlay.GetComponent<CanvasGroup>();
+            Canvas.ForceUpdateCanvases();
+            Vector2 centre = RectTransformUtility.WorldToScreenPoint(null, output.rectTransform.position);
+
+            group.blocksRaycasts = true;
+            Assert.That(presenter.CanBeginInteraction(centre), Is.False);
+            group.blocksRaycasts = false;
+            Assert.That(presenter.CanBeginInteraction(centre), Is.True);
+            group.blocksRaycasts = true;
+            Assert.That(presenter.CanBeginInteraction(centre), Is.False);
+        }
+
+        [TestCase("ResetView")]
+        [TestCase("OnApplicationFocus")]
+        [TestCase("OnApplicationPause")]
+        public void InterruptedGestureRequiresAFreshPress(string action)
+        {
+            PetriDishDisplayPresenter presenter = CreatePresenter(out _, out _, out _);
+            const BindingFlags flags = BindingFlags.NonPublic | BindingFlags.Instance;
+            System.Type type = typeof(PetriDishDisplayPresenter);
+            FieldInfo dragging = type.GetField("mouseDragging", flags);
+            FieldInfo first = type.GetField("primaryTouchId", flags);
+            FieldInfo second = type.GetField("secondaryTouchId", flags);
+            dragging.SetValue(presenter, true);
+            first.SetValue(presenter, 1);
+            second.SetValue(presenter, 2);
+
+            if (action == "ResetView")
+                presenter.ResetView();
+            else
+                type.GetMethod(action, flags).Invoke(presenter, new object[] { action == "OnApplicationPause" });
+
+            Assert.That(dragging.GetValue(presenter), Is.False);
+            Assert.That(first.GetValue(presenter), Is.EqualTo(-1));
+            Assert.That(second.GetValue(presenter), Is.EqualTo(-1));
+        }
+
+        [Test]
         public void PresenterRemainsPresentationOnly()
         {
             FieldInfo[] fields = typeof(PetriDishDisplayPresenter).GetFields(

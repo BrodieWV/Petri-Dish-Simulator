@@ -111,6 +111,7 @@ namespace PetriDish.Presentation
         /// <summary>Restores the product-authored pivot rotation and framing.</summary>
         public void ResetView()
         {
+            CancelGesture();
             yawDegrees = 0f;
             pitchDegrees = 0f;
             zoom = 1f;
@@ -198,7 +199,7 @@ namespace PetriDish.Presentation
                 if (RectTransformUtility.RectangleContainsScreenPoint(
                     graphic.rectTransform,
                     screenPosition,
-                    eventCamera))
+                    eventCamera) && graphic.Raycast(screenPosition, eventCamera))
                     return true;
             }
             return false;
@@ -231,6 +232,16 @@ namespace PetriDish.Presentation
                 ProcessMouseInput();
             else
                 mouseDragging = false;
+        }
+
+        private void OnApplicationFocus(bool focused)
+        {
+            if (!focused) CancelGesture();
+        }
+
+        private void OnApplicationPause(bool paused)
+        {
+            if (paused) CancelGesture();
         }
 
         private void OnDisable()
