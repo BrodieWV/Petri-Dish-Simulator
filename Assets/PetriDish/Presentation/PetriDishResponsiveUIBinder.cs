@@ -99,9 +99,14 @@ namespace PetriDish.Presentation
 
         public void ReturnToLaboratoryHub()
         {
-            new UnityLaboratoryHubNavigator().Navigate(
+            LaboratoryHubNavigationResult result = new UnityLaboratoryHubNavigator().Navigate(
                 LaboratoryHubAction.Lab,
                 new LaboratoryHubNavigationContext(null, 0));
+            if (!result.Succeeded)
+            {
+                feedback = result.Message;
+                RefreshAll();
+            }
         }
 
         [ContextMenu("Auto Assign Responsive UI References")]

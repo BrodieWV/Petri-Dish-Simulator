@@ -66,6 +66,7 @@ namespace PetriDish.Presentation.UI
             return true;
         }
 
+        [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
         public static void Clear() => pending = null;
     }
 
@@ -114,6 +115,48 @@ namespace PetriDish.Presentation.UI
         public const string HubSceneName = "LaboratoryHub";
         public const string ExperimentSceneName = "PetriDishVerticalSlice";
 
+        private readonly Func<string, bool> tryLoad;
+
+        public UnityLaboratoryHubNavigator() : this(TryLoadScene) { }
+
+        public UnityLaboratoryHubNavigator(Func<string, bool> tryLoadScene)
+        {
+            tryLoad = tryLoadScene ?? throw new ArgumentNullException(nameof(tryLoadScene));
+        }
+
+        private static bool TryLoadScene(string scene)
+        {
+            if (!global::UnityEngine.Application.CanStreamedLevelBeLoaded(scene))
+                return false;
+            SceneManager.LoadScene(scene);
+            return true;
+        }
+
+        private LaboratoryHubNavigationResult EnterExperiment(string dishId)
+        {
+            // LoadScene completes on the next frame. Keep the first tap's intent until consumed.
+            if (LaboratoryHubExperimentEntry.HasPendingRequest)
+                return LaboratoryHubNavigationResult.Unavailable("Opening experiment…");
+
+            if (dishId == null)
+                LaboratoryHubExperimentEntry.RequestNewExperiment();
+            else
+                LaboratoryHubExperimentEntry.RequestOpenDish(dishId);
+
+            bool accepted = false;
+            try
+            {
+                accepted = tryLoad(ExperimentSceneName);
+                return accepted
+                    ? LaboratoryHubNavigationResult.Success()
+                    : LaboratoryHubNavigationResult.Unavailable("The experiment screen is unavailable.");
+            }
+            finally
+            {
+                if (!accepted) LaboratoryHubExperimentEntry.Clear();
+            }
+        }
+
         public LaboratoryHubNavigationResult Navigate(
             LaboratoryHubAction action,
             LaboratoryHubNavigationContext context)
@@ -123,20 +166,18 @@ namespace PetriDish.Presentation.UI
                 case LaboratoryHubAction.Lab:
                     if (SceneManager.GetActiveScene().name == HubSceneName)
                         return LaboratoryHubNavigationResult.Success("Laboratory Hub is already open.");
-                    SceneManager.LoadScene(HubSceneName);
+                    if (!tryLoad(HubSceneName))
+                        return LaboratoryHubNavigationResult.Unavailable("The Laboratory Hub is unavailable.");
+                    LaboratoryHubExperimentEntry.Clear();
                     return LaboratoryHubNavigationResult.Success();
 
                 case LaboratoryHubAction.NewExperiment:
-                    LaboratoryHubExperimentEntry.RequestNewExperiment();
-                    SceneManager.LoadScene(ExperimentSceneName);
-                    return LaboratoryHubNavigationResult.Success();
+                    return EnterExperiment(null);
 
                 case LaboratoryHubAction.OpenDish:
-                    if (context.SelectedDish == null)
+                    if (context.SelectedDish == null || string.IsNullOrWhiteSpace(context.SelectedDish.Id))
                         return LaboratoryHubNavigationResult.Unavailable("No dish is available to open.");
-                    LaboratoryHubExperimentEntry.RequestOpenDish(context.SelectedDish.Id);
-                    SceneManager.LoadScene(ExperimentSceneName);
-                    return LaboratoryHubNavigationResult.Success();
+                    return EnterExperiment(context.SelectedDish.Id);
 
                 case LaboratoryHubAction.Compare:
                     return context.DishCount < 2
