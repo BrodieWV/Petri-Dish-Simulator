@@ -15,7 +15,7 @@ This file records features the user wants implemented in Petri Dish Simulator. I
 
 ### F-001 — Rotate and zoom around the petri dish
 
-**Status:** Designed  
+**Status:** Implemented
 **Priority:** High  
 **Area:** Camera and dish interaction  
 **Milestone:** M6.5 / Phase 3.0
@@ -64,9 +64,15 @@ The Laboratory Hub now uses a reusable real 3D petri-dish display with a dedicat
 - Camera movement does not affect deterministic simulation results.
 - Dish remains visible and correctly framed at supported landscape resolutions.
 
+#### Manual input checks pending in Unity 6000.5.3f1
+
+- In LaboratoryHub Play Mode, drag the dish and switch away from the app. Release outside the app, return and move the pointer. The dish should stay still until a new press.
+- On touch hardware, hold a drag while tapping Reset View with another finger. Moving the original finger should leave the default view intact. Repeat after suspending and resuming during a pinch. A fresh gesture should work.
+- At compact landscape size, confirm the open Notes drawer blocks dish input over its panel. Close it and check drag and zoom again. For an overlay with CanvasGroup blocking disabled, input should reach the dish underneath.
+
 ### F-002 — Laboratory Hub controls and navigation
 
-**Status:** Designed  
+**Status:** Implemented
 **Priority:** High  
 **Area:** UI navigation and screen flow  
 **Milestone:** M6.5 / Phase 3.0
@@ -94,9 +100,15 @@ Every visible Laboratory Hub control must behave intentionally before broader Ph
 - Returning to the Hub restores a valid Hub presentation without duplicate runtime UI.
 - Automated tests cover navigation logic where practical, with manual approved-scene verification for Unity presentation behavior.
 
+#### Manual scene transition checks pending
+
+- In Play Mode, press Open Dish and New Experiment in rapid succession, then repeat in reverse order. The first action should win, with one scene load and no restart on Open Dish.
+- Return to Lab and start the other action. Check that the previous selection does not carry over as a pending request.
+- Stop and restart Play Mode with domain reload disabled. Check that there is no pending action from the previous session.
+
 ### F-003 — Laboratory Hub dish selection controls
 
-**Status:** Designed  
+**Status:** Implemented
 **Priority:** High  
 **Area:** Hub dish selection / future multi-dish support  
 **Milestone:** M6.5 / Phase 3.0 foundation
